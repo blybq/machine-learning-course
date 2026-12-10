@@ -5,6 +5,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR/backend"
 
 find_python() {
+  if [ -n "${CONDA_PREFIX:-}" ] && [ -x "$CONDA_PREFIX/bin/python" ]; then
+    echo "$CONDA_PREFIX/bin/python"
+    return 0
+  fi
   for env_name in bikeflow common; do
     for base in "$HOME/miniconda3" "$HOME/anaconda3" "/opt/conda"; do
       if [ -x "$base/envs/$env_name/bin/python" ]; then
@@ -13,11 +17,7 @@ find_python() {
       fi
     done
   done
-  if command -v python >/dev/null 2>&1; then
-    command -v python
-  else
-    command -v python3
-  fi
+  command -v python3 || command -v python
 }
 
 PYTHON_BIN="$(find_python)"
@@ -33,4 +33,4 @@ echo "=========================================="
 "$PYTHON_BIN" evaluate.py
 
 echo ""
-echo "[全流程完成] 模型与评估数据已就绪，现在可以运行 ./start_backend.sh 启动演示！"
+echo "[全流程完成] 现在可以运行 ./start_backend.sh 启动演示！"

@@ -4,8 +4,11 @@ set -e
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR/backend"
 
-# 按优先级自动探测 Python 解释器：bikeflow -> common -> 当前环境 python
 find_python() {
+  if [ -n "${CONDA_PREFIX:-}" ] && [ -x "$CONDA_PREFIX/bin/python" ]; then
+    echo "$CONDA_PREFIX/bin/python"
+    return 0
+  fi
   for env_name in bikeflow common; do
     for base in "$HOME/miniconda3" "$HOME/anaconda3" "/opt/conda"; do
       if [ -x "$base/envs/$env_name/bin/python" ]; then
@@ -14,11 +17,7 @@ find_python() {
       fi
     done
   done
-  if command -v python >/dev/null 2>&1; then
-    command -v python
-  else
-    command -v python3
-  fi
+  command -v python3 || command -v python
 }
 
 PYTHON_BIN="$(find_python)"

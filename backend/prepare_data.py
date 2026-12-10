@@ -7,13 +7,13 @@
 """
 import io
 import json
-import urllib.request
 import zipfile
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 import pandas as pd
 import numpy as np
+import requests
 
 try:
     from config import (
@@ -39,8 +39,24 @@ def download_raw_data():
         dest_path = RAW_DATA_DIR / filename
         if not dest_path.exists():
             print(f"[下载数据] 正在下载 {url} -> {dest_path.name}...")
-            urllib.request.urlretrieve(url, dest_path)
-            print(f"[下载完成] {dest_path.name} ({dest_path.stat().st_size / 1024 / 1024:.2f} MB)")
+            try:
+                with requests.get(url, stream=True, timeout=30) as resp:
+                    resp.raise_for_status()
+                    with open(dest_path, "wb") as f:
+                        for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                            if chunk:
+                                f.write(chunk)
+                print(f"[下载完成] {dest_path.name} ({dest_path.stat().st_size / 1024 / 1024:.2f} MB)")
+            except requests.RequestException as e:
+                if dest_path.exists():
+                    dest_path.unlink()
+                raise RuntimeError(
+                    f"下载 {filename} 失败（{e}）。\n"
+                    f"若因国内网络无法直连 s3.amazonaws.com，请手动获取以下 3 个文件并放入 {RAW_DATA_DIR} 目录后重试：\n"
+                    f"  - JC-202406-citibike-tripdata.csv.zip\n"
+                    f"  - JC-202407-citibike-tripdata.csv.zip\n"
+                    f"  - JC-202408-citibike-tripdata.csv.zip"
+                ) from e
         else:
             print(f"[缓存命中] 已存在 {dest_path.name}")
         downloaded_files.append(dest_path)

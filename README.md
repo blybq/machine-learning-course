@@ -11,15 +11,13 @@
 > 仓库已忽略原始数据、训练产物及依赖目录（见 `.gitignore`），拉取代码后按以下 3 步即可完整复现：
 
 ```bash
-# 1. 一键配置 Python (bikeflow Conda 环境) 与前端依赖并打包静态页面
-./setup_env.sh
-
-# 2. 一键下载 Citi Bike 真实数据、完成聚类、随机森林与 DQN 训练及评估（约 1 分钟）
-./run_pipeline.sh
-
-# 3. 启动系统（FastAPI 直接托管已构建的前端页面，浏览器访问 http://localhost:8000）
-./start_backend.sh
+# Linux / macOS / WSL2
+./setup_env.sh      # 1. 配置环境与打包前端
+./run_pipeline.sh   # 2. 下载数据、训练模型与评估（约 1 分钟）
+./start_backend.sh  # 3. 启动系统（访问 http://localhost:8000）
 ```
+
+> **Windows 原生用户**：支持在 **Anaconda PowerShell Prompt** 中运行 `.\setup_env.ps1`、`.\run_pipeline.ps1`、`.\start_backend.ps1`；或在 **Anaconda Prompt (CMD)** 中运行 `setup_env.bat`、`run_pipeline.bat`、`start_backend.bat`。
 
 - 如需**前后端热重载开发**：终端 1 运行 `./start_backend.sh`，终端 2 运行 `./start_frontend.sh`，浏览器访问 `http://localhost:5173`。
 - 如需**在 VS Code 中一键启动**：选择 `bikeflow` Python 解释器后，按 `Ctrl+Shift+D` 打开运行与调试，选择 **`全栈启动: 后端 + 前端`**（或单独启动后端/前端/各离线脚本）。
@@ -123,11 +121,11 @@ bikeflow/ (工作区根目录)
 - **Python 环境管理**：Miniconda 或 Anaconda（项目配置使用 Python 3.12）
 - **前端运行环境**：Node.js ≥ 18 与 npm
 
-### 方式一：一键脚本配置（Linux / macOS / WSL2 推荐）
-在项目根目录执行：
-```bash
-./setup_env.sh
-```
+### 方式一：一键脚本配置（推荐）
+- **Linux / macOS / WSL2**：运行 `./setup_env.sh`
+- **Windows (Anaconda PowerShell Prompt)**：运行 `.\setup_env.ps1`
+- **Windows (Anaconda Prompt / CMD)**：运行 `setup_env.bat`
+
 脚本会自动完成：
 1. 根据 [environment.yml](environment.yml) 创建（或更新）名为 `bikeflow` 的 Conda 虚拟环境并安装全部后端依赖；
 2. 进入 `frontend/` 安装 npm 依赖并执行 `npm run build` 生成静态页面。
@@ -268,10 +266,12 @@ cd ..
 
 因为仓库默认忽略原始数据与训练产物，首次克隆项目后需要执行一次离线流水线，以下载真实数据、训练模型并生成评估轨迹（全程约 1 分钟，默认 CPU 运行即可）。
 
-### 一键执行（Linux / macOS / WSL2）
-```bash
-./run_pipeline.sh
-```
+> **网络提示**：`prepare_data.py` 默认从 Citi Bike 官方 AWS S3 (`s3.amazonaws.com`) 下载 3 个压缩包（共约 11.5 MB）。如果部分网络环境无法直连 S3，可向仓库维护者获取 `JC-202406-citibike-tripdata.csv.zip`、`JC-202407-citibike-tripdata.csv.zip`、`JC-202408-citibike-tripdata.csv.zip` 这 3 个文件，直接放入 `backend/data/raw/` 目录，脚本会自动命中本地缓存并继续后续流程。
+
+### 一键执行
+- **Linux / macOS / WSL2**：`./run_pipeline.sh`
+- **Windows (Anaconda PowerShell Prompt)**：`.\run_pipeline.ps1`
+- **Windows (Anaconda Prompt / CMD)**：`run_pipeline.bat`
 
 ### 分步手动执行（任意终端）
 ```bash
@@ -298,19 +298,17 @@ python evaluate.py
 
 ## 九、前后端启动与演示步骤
 
-### 方式一：使用项目启动脚本（Linux / macOS / WSL2 推荐）
+### 方式一：使用项目启动脚本（推荐）
 
-- **单服务一键启动（推荐）**：FastAPI 会直接托管 `frontend/dist/` 中的静态页面：
-  ```bash
-  ./start_backend.sh
-  ```
-  启动后在浏览器访问：
-  - **Web 可视化演示系统**：http://localhost:8000
-  - **FastAPI 交互式 API 文档**：http://localhost:8000/docs
+- **单服务一键启动（FastAPI 直接托管 `frontend/dist/` 静态页面）**：
+  - Linux / macOS / WSL2：`./start_backend.sh`
+  - Windows (Anaconda PowerShell Prompt)：`.\start_backend.ps1`
+  - Windows (Anaconda Prompt / CMD)：`start_backend.bat`
+  - 浏览器访问：http://localhost:8000 （API 文档：http://localhost:8000/docs）
 
 - **开发模式双终端启动（支持热重载）**：
-  - 终端 1 运行 `./start_backend.sh`
-  - 终端 2 运行 `./start_frontend.sh`
+  - 终端 1 启动后端（同上 `start_backend.*`）
+  - 终端 2 启动前端：`./start_frontend.sh`（或 `.\start_frontend.ps1` / `start_frontend.bat`）
   - 浏览器访问：http://localhost:5173（Vite 已配置自动将 `/api` 代理至 `8000` 端口）
 
 ### 方式二：在 VS Code 中启动与调试
