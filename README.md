@@ -143,6 +143,29 @@ npm run build
 cd ..
 ```
 
+### 国内网络加速配置（通过环境变量，无需修改仓库文件）
+> **切勿直接修改 `environment.yml` 或 `setup_env.*` 来写死镜像地址**，否则后续 `git pull` 拉取仓库更新时容易产生冲突。只需在运行配置脚本前，在当前终端临时设置环境变量即可（`pip` 和 `npm` 会自动读取它们）：
+
+- **Linux / macOS / WSL2 (Bash)**：
+  ```bash
+  export PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+  export npm_config_registry=https://registry.npmmirror.com
+  ./setup_env.sh
+  ```
+- **Windows (Anaconda PowerShell Prompt)**：
+  ```powershell
+  $env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+  $env:npm_config_registry="https://registry.npmmirror.com"
+  .\setup_env.ps1
+  ```
+- **Windows (Anaconda Prompt / CMD)**：
+  ```bat
+  set PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+  set npm_config_registry=https://registry.npmmirror.com
+  setup_env.bat
+  ```
+*(若 Conda 本体下载较慢，可通过 `conda config` 修改用户主目录下的全局 `.condarc`，同样不会影响仓库文件。)*
+
 ### Python 核心依赖清单 (`backend/requirements.txt`)
 - `scikit-learn>=1.4.0` (KMeans, RandomForestRegressor)
 - `gymnasium>=0.29.0` (强化学习仿真环境接口)
