@@ -37,7 +37,7 @@
 - [六、监督学习：随机森林借车需求预测](#六监督学习随机森林借车需求预测)
 - [七、强化学习：DQN 跨片区动态单车调度](#七强化学习dqn-跨片区动态单车调度)
 - [八、模型训练与全流程复现命令](#八模型训练与全流程复现命令)
-- [九、协作者一键复现与前后端启动](#九协作者一键复现与前后端启动)
+- [九、前后端启动与演示步骤](#九前后端启动与演示步骤)
 - [十、仿真简化假设与系统局限性](#十仿真简化假设与系统局限性)
 
 ---
@@ -118,9 +118,32 @@ bikeflow/ (工作区根目录)
 
 ## 三、环境配置与依赖
 
-- 操作系统：WSL2 (Ubuntu 24.04 LTS)
-- Python 环境：Conda `common` (Python 3.12.13)
-- 前端运行环境：Node.js v20.20.0, npm 10.8.2
+### 前置要求
+- **操作系统**：Linux / macOS / Windows（推荐使用 WSL2 或 Git Bash 运行 `.sh` 脚本）
+- **Python 环境管理**：Miniconda 或 Anaconda（项目配置使用 Python 3.12）
+- **前端运行环境**：Node.js ≥ 18 与 npm
+
+### 方式一：一键脚本配置（Linux / macOS / WSL2 推荐）
+在项目根目录执行：
+```bash
+./setup_env.sh
+```
+脚本会自动完成：
+1. 根据 [environment.yml](environment.yml) 创建（或更新）名为 `bikeflow` 的 Conda 虚拟环境并安装全部后端依赖；
+2. 进入 `frontend/` 安装 npm 依赖并执行 `npm run build` 生成静态页面。
+
+### 方式二：手动配置（适用于任意系统，含 Windows 原生终端）
+```bash
+# 1. 创建并激活 Python 虚拟环境（或使用 venv + pip install -r backend/requirements.txt）
+conda env create -f environment.yml
+conda activate bikeflow
+
+# 2. 安装前端依赖并构建静态资源
+cd frontend
+npm install
+npm run build
+cd ..
+```
 
 ### Python 核心依赖清单 (`backend/requirements.txt`)
 - `scikit-learn>=1.4.0` (KMeans, RandomForestRegressor)
@@ -128,7 +151,7 @@ bikeflow/ (工作区根目录)
 - `stable-baselines3>=2.2.0` (DQN 算法实现)
 - `torch>=2.0.0` (PyTorch CPU 训练与张量运算)
 - `fastapi>=0.110.0` / `uvicorn>=0.28.0` (高性能 Web 服务)
-- `pandas>=2.0.0` / `numpy>=1.24.0` / `pyarrow` (数据处理与 Parquet 读写)
+- `pandas>=2.0.0` / `pyarrow>=15.0.0` / `numpy>=1.24.0` (数据处理与 Parquet 读写)
 
 ---
 
@@ -243,91 +266,73 @@ bikeflow/ (工作区根目录)
 
 ## 八、模型训练与全流程复现命令
 
-在 WSL2 终端中激活 `common` Conda 环境，按顺序执行以下命令即可全流程复现：
+因为仓库默认忽略原始数据与训练产物，首次克隆项目后需要执行一次离线流水线，以下载真实数据、训练模型并生成评估轨迹（全程约 1 分钟，默认 CPU 运行即可）。
 
+### 一键执行（Linux / macOS / WSL2）
 ```bash
-# 进入后端目录
-cd /home/blybq/code-project/machine-learning-course/backend
+./run_pipeline.sh
+```
 
-# 1. 下载并预处理 Citi Bike 真实数据 (约需 10-15 秒)
-/home/blybq/miniconda3/envs/common/bin/python prepare_data.py
+### 分步手动执行（任意终端）
+```bash
+conda activate bikeflow
+cd backend
 
-# 2. 运行 K-means 聚类并生成片区划分 (约需 2 秒)
-/home/blybq/miniconda3/envs/common/bin/python clustering.py
+# 1. 下载并预处理 Citi Bike 真实数据 (约 10-15 秒)
+python prepare_data.py
 
-# 3. 训练随机森林需求预测回归器 (约需 5 秒)
-/home/blybq/miniconda3/envs/common/bin/python forecasting.py
+# 2. 运行 K-means 聚类并生成片区划分 (约 2 秒)
+python clustering.py
 
-# 4. 训练 DQN 调度智能体模型 (约需 50 秒)
-/home/blybq/miniconda3/envs/common/bin/python train_dqn.py
+# 3. 训练随机森林需求预测回归器 (约 5 秒)
+python forecasting.py
 
-# 5. 执行测试集评估并导出前端回放轨迹 (约需 3 秒)
-/home/blybq/miniconda3/envs/common/bin/python evaluate.py
+# 4. 训练 DQN 调度智能体模型 (约 50 秒)
+python train_dqn.py
+
+# 5. 执行测试集评估并导出前端回放轨迹 (约 3 秒)
+python evaluate.py
 ```
 
 ---
 
-## 九、协作者一键复现与前后端启动
+## 九、前后端启动与演示步骤
 
-项目根目录已提供开箱即用的环境配置与启动脚本：
+### 方式一：使用项目启动脚本（Linux / macOS / WSL2 推荐）
 
-1. **一键配置前后端环境**（自动创建 `bikeflow` Conda 环境、安装 `npm` 依赖并构建 `frontend/dist`）：
-   ```bash
-   ./setup_env.sh
-   ```
-   *(若想手动创建 Python 环境，也可直接运行 `conda env create -f environment.yml`)*
+- **单服务一键启动（推荐）**：FastAPI 会直接托管 `frontend/dist/` 中的静态页面：
+  ```bash
+  ./start_backend.sh
+  ```
+  启动后在浏览器访问：
+  - **Web 可视化演示系统**：http://localhost:8000
+  - **FastAPI 交互式 API 文档**：http://localhost:8000/docs
 
-2. **一键复现离线数据与模型训练**（若需从零重跑数据处理、K-means、随机森林与 DQN）：
-   ```bash
-   ./run_pipeline.sh
-   ```
+- **开发模式双终端启动（支持热重载）**：
+  - 终端 1 运行 `./start_backend.sh`
+  - 终端 2 运行 `./start_frontend.sh`
+  - 浏览器访问：http://localhost:5173（Vite 已配置自动将 `/api` 代理至 `8000` 端口）
 
-3. **启动前后端服务**：
-   - **一键启动（推荐，访问 http://localhost:8000 ）**：
-     ```bash
-     ./start_backend.sh
-     ```
-   - **开发模式双终端启动（访问 http://localhost:5173 ）**：
-     终端 1 运行 `./start_backend.sh`，终端 2 运行 `./start_frontend.sh`。
-   - **VS Code 调试启动**：
-     在 VS Code 中选择 `bikeflow`（或 `common`）Python 解释器后，打开“运行与调试 (`Ctrl+Shift+D`)”，即可使用 `.vscode/launch.json` 中预设的 **`全栈启动: 后端 + 前端`**、单独的 **`后端: 启动 FastAPI 服务 (uvicorn)`**、**`前端: 启动 Vite 开发服务器 (npm run dev)`** 及各离线脚本调试配置。*(注：若本机通过 `nvm` 管理 Node 且 VS Code 终端未自动加载 `npm`，可直接使用 `./start_frontend.sh`。)*
+### 方式二：在 VS Code 中启动与调试
 
----
+1. 用 VS Code 打开项目根目录。
+2. 按 `Ctrl+Shift+P` → `Python: Select Interpreter`，选择前面创建的 **`bikeflow`** 环境。
+3. 打开左侧“运行与调试 (`Ctrl+Shift+D`)”，在顶部下拉菜单中直接选择：
+   - **`全栈启动: 后端 + 前端`**：一键同时启动 FastAPI 后端与 Vite 前端开发服务器；
+   - 或单独启动 **`后端: 启动 FastAPI 服务 (uvicorn)`**、**`前端: 启动 Vite 开发服务器 (npm run dev)`** 以及 5 个离线训练脚本。
 
-### 手动启动命令参考（备用）
-
-### 方案 A：一键启动（推荐，FastAPI 直接托管已构建前端）
-
-前端代码已经编译打包在 `frontend/dist/` 中，FastAPI 后端内置了静态资源托管。
+### 方式三：手动命令启动（通用）
 
 ```bash
-# 启动 FastAPI 服务
-cd /home/blybq/code-project/machine-learning-course/backend
-/home/blybq/miniconda3/envs/common/bin/uvicorn app:app --host 0.0.0.0 --port 8000
-```
+# 终端 1：启动后端 FastAPI
+conda activate bikeflow
+cd backend
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 
-打开 Windows 浏览器访问：
-- **Web 可视化演示系统**：[http://localhost:8000](http://localhost:8000)
-- **FastAPI 交互式 API 文档**：[http://localhost:8000/docs](http://localhost:8000/docs)
-
-### 方案 B：前后端双服务独立启动（开发调试模式）
-
-在两个独立的终端窗口中分别启动：
-
-**终端 1（后端 FastAPI）：**
-```bash
-cd /home/blybq/code-project/machine-learning-course/backend
-/home/blybq/miniconda3/envs/common/bin/uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-```
-
-**终端 2（前端 Vite 开发服务器）：**
-```bash
-cd /home/blybq/code-project/machine-learning-course/frontend
-source ~/.nvm/nvm.sh
+# 终端 2（可选，若需前端热重载开发）：启动 Vite
+cd frontend
 npm run dev
 ```
-
-打开 Windows 浏览器访问 Vite 页面：[http://localhost:5173](http://localhost:5173)（已配置自动反向代理 `/api` 到 `8000` 端口）。
 
 ### 演示操作指南
 1. **页面一【运营片区划分】**：
