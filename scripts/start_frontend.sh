@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR/frontend"
 
 if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
@@ -9,7 +10,7 @@ if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
 fi
 
 if ! command -v npm >/dev/null 2>&1; then
-  echo "[错误] 未找到 npm，请先运行 ./setup_env.sh 或安装 Node.js。"
+  echo "[错误] 未找到 npm，请先运行 ./scripts/setup_env.sh 或安装 Node.js。"
   exit 1
 fi
 

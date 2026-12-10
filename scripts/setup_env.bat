@@ -2,7 +2,7 @@
 @chcp 65001 >nul
 setlocal
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo ==========================================
 echo  BikeFlow 环境配置脚本 (Anaconda Prompt / CMD)
@@ -30,7 +30,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-cd /d "%~dp0frontend"
+cd /d "%~dp0..\frontend"
 call npm install
 if errorlevel 1 exit /b 1
 
@@ -39,4 +39,4 @@ call npm run build
 if errorlevel 1 exit /b 1
 
 echo.
-echo [完成] 下一步请运行 run_pipeline.bat 或 start_backend.bat
+echo [完成] 下一步请运行 scripts\run_pipeline.bat 或 scripts\start_backend.bat

@@ -10,7 +10,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 
-# Data and Trained Models (由 ./run_pipeline.sh 自动下载与生成，避免仓库体积膨胀)
+# Data and Trained Models (由 ./scripts/run_pipeline.sh 自动下载与生成，避免仓库体积膨胀)
 backend/data/raw/*
 backend/data/processed/*
 backend/models/*

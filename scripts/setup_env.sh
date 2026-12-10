@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
 
 echo "=========================================="
@@ -43,4 +44,4 @@ echo "[3/3] 预构建前端静态页面 (frontend/dist)..."
 npm run build
 
 echo ""
-echo "[完成] 下一步可运行 ./run_pipeline.sh 或 ./start_backend.sh"
+echo "[完成] 下一步可运行 ./scripts/run_pipeline.sh 或 ./scripts/start_backend.sh"

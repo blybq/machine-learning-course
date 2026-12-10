@@ -1,11 +1,12 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootDir = Split-Path -Parent $ScriptDir
 Set-Location (Join-Path $RootDir "backend")
 
 conda activate bikeflow
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "[错误] 激活 bikeflow 环境失败，请先在 Anaconda PowerShell Prompt 中运行 .\setup_env.ps1。"
+    Write-Error "[错误] 激活 bikeflow 环境失败，请先在 Anaconda PowerShell Prompt 中运行 .\scripts\setup_env.ps1。"
     exit 1
 }
 

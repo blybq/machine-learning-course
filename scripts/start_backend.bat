@@ -2,11 +2,11 @@
 @chcp 65001 >nul
 setlocal
 
-cd /d "%~dp0backend"
+cd /d "%~dp0..\backend"
 
 call conda activate bikeflow
 if errorlevel 1 (
-    echo [错误] 激活 bikeflow 环境失败，请先在 Anaconda Prompt 中运行 setup_env.bat。
+    echo [错误] 激活 bikeflow 环境失败，请先在 Anaconda Prompt 中运行 scripts\setup_env.bat。
     exit /b 1
 )
 

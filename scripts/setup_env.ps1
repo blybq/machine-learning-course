@@ -1,6 +1,7 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootDir = Split-Path -Parent $ScriptDir
 Set-Location $RootDir
 
 Write-Host "=========================================="
@@ -36,4 +37,4 @@ npm run build
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host ""
-Write-Host "[完成] 下一步请运行 .\run_pipeline.ps1 或 .\start_backend.ps1"
+Write-Host "[完成] 下一步请运行 .\scripts\run_pipeline.ps1 或 .\scripts\start_backend.ps1"

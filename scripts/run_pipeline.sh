@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR/backend"
 
 find_python() {
@@ -33,4 +34,4 @@ echo "=========================================="
 "$PYTHON_BIN" evaluate.py
 
 echo ""
-echo "[全流程完成] 现在可以运行 ./start_backend.sh 启动演示！"
+echo "[全流程完成] 现在可以运行 ./scripts/start_backend.sh 启动演示！"
