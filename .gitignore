@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Data and Trained Models (由 ./run_pipeline.sh 自动下载与生成，避免仓库体积膨胀)
+backend/data/raw/*
+backend/data/processed/*
+backend/models/*
+*.pt
+*.zip
+*.parquet
+*.joblib
+
+# Node / Frontend (由 ./setup_env.sh 自动安装与构建)
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
+# Environment & Logs
+.env
+.env.local
+*.log
+
+# OS and Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/launch.json
+*.swp
