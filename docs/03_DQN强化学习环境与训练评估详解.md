@@ -124,6 +124,62 @@ DQN 训练要跑 25,000 步（超过 1,000 天）。如果每走一步 `step()` 
    - `terminated = self.current_hour >= 24`（正常跑完 24 小时结束本轮）。
    - `truncated = False`（Gymnasium 区分 `terminated` 自然结束和 `truncated` 超时强制截断，本环境一天固定 24 步，所以 `truncated` 恒为 `False`）。
 
+### 6. 代码答疑：几个容易混淆的关键问题
+
+#### Q1：`total_fleet` 是什么？
+
+`reset()` 返回的 `info["total_fleet"]` 是初始各片区库存之和，当前配置下为 `40 + 40 + 40 = 120`。它属于日志和展示信息，不是 DQN 的观测输入；`step()` 中还会把在途车辆一起计入，用来检查车辆总数是否仍为 120。
+
+#### Q2：reward 是“真实标签”吗？
+
+不是。reward 是环境根据动作和真实需求即时计算出的反馈：
+
+$$r_t = 1.0 \times \text{fulfilled}_t - 2.0 \times \text{lost}_t - \text{dispatch\_cost}_t$$
+
+其中满足订单得到奖励，缺车订单受到惩罚，调度车辆产生成本。代码在 `step()` 中计算 `step_reward`，再通过返回值交给 DQN；reward 不区分订单使用的是原有车辆还是刚调来的车辆。
+
+#### Q3：动作是否决定调多少辆车？DQN 是否逐辆车决策？
+
+当前动作只决定调度方向，共 7 种动作：不调度，以及 6 种片区间有向调度。调度数量由环境固定为 `DISPATCH_BIKES = 5`，实际数量是 `min(来源库存, 5)`。因此 DQN 每小时针对整个车队选择一次方向，不是为每一辆车单独决策。
+
+#### Q4：`step_info` 做什么，会保存到哪里？
+
+`step_info` 是环境返回的调试和业务明细，如动作、调度量、库存、真实需求、满足量、缺车量、reward 和车辆总数。训练时它不会被写入模型，也不是回放池的核心训练数据；评估时 `evaluate.py` 会读取其中部分字段，写入 `dispatch_trajectory.json` 和 `dqn_metrics.json`。
+
+#### Q5：训练是 SGD、BGD 还是小批量梯度下降？
+
+当前配置是 `batch_size=64`、`train_freq=1`、`gradient_steps=1`：环境每走一步，DQN 就从经验池随机抽 64 条经验，做 1 次网络更新。因此它是小批量梯度下降，不是单样本更新，也不是使用全部数据的全批量更新。
+
+#### Q6：经验回放会不会让 `current_hour` 倒退？
+
+不会。环境仍按 0 点、1 点、2 点的顺序运行；经验回放只随机抽取已经保存的 `(obs, action, reward, next_obs, done)` 数值训练网络，不会调用 `env.step()` 重跑过去，也不会修改 `self.current_hour`。环境数据采集是顺序的，网络更新可以是随机的。
+
+#### Q7：为什么不用 `hourly_cluster_demand.csv` 的 `returns`？
+
+因为聚合的 `returns` 是历史上实际发生的还车量，而模拟中只有真正成功借出的车辆才应该产生未来归还。库存不足时，代码只把 `trips[:fulfilled]` 视为成功借出的行程，并根据它们的终点片区和时长写入 `pending_returns`；未满足的需求不会产生归还。环境不需要车辆唯一编号，但需要保留“成功借出后何时、归还到哪里”的关系。
+
+#### Q8：`trip_lookup` 和 `pending_returns` 分别做什么？
+
+`trip_lookup` 是由历史 `trips_df` 预先构造的查询字典，告诉环境“当前小时有哪些真实需求，以及每笔行程的终点和归还时间偏移”。`pending_returns` 是环境运行过程中动态生成的归还日程表，键为未来小时，值为归还到三个片区的车辆数量；到对应小时后，车辆从 `pending_returns` 加回 `inventories`。
+
+#### Q9：真实 `demand` 和 `forecast_demand` 如何分工？
+
+真实 `demand` 来自 `trip_lookup` 中当前小时行程列表的长度，决定实际库存扣减、`fulfilled/lost`、未来归还和 reward。`forecast_demand` 来自 `forecast_lookup`，只进入 7 维观测，帮助 DQN 在动作前判断需求压力；它不会直接修改库存、`pending_returns` 或 reward。
+
+因此每小时的核心流程是：
+
+```text
+DQN 看到 forecast_demand 并选择动作
+        ↓
+环境用真实 demand 模拟订单
+        ↓
+更新 inventories 和 pending_returns
+        ↓
+计算 reward，返回下一状态
+```
+
+当前源码按 `(date, hour, cluster)` 读取 `pred_pickups`，因此实现上使用的是当前键对应的预测值；注释中的“下一小时预测”需要结合具体特征生成逻辑谨慎理解。
+
 ---
 
 ## 二、DQN 训练：[train_dqn.py](file:///home/blybq/code-project/machine-learning-course/backend/train_dqn.py)
@@ -135,14 +191,21 @@ Stable-Baselines3 允许传入继承自 `BaseCallback` 的对象，在训练的�
 
 ### 2. `DQN(...)` 核心超参数对照（第 91~112 行）
 如果你熟悉 PyTorch 手写 DQN，下面的对应关系一目了然：
-- `policy="MlpPolicy"`：使用多层感知机作为 $Q(s,a)$ 拟合网络（图像任务才用 `CnnPolicy`）。
-- `policy_kwargs=dict(net_arch=[64, 64])`：两个隐藏层、每层 64 个神经元（默认是 ReLU 激活），对 7 维状态输入已经足够。
-- `buffer_size=50000`：经验回放池 (Replay Buffer) 最多存 5 万条 `(s, a, r, s', done)` 转移样本。
-- `learning_starts=500`：前 500 步只随机探索收集数据填经验池，不更新网络参数。
-- `batch_size=64`、`train_freq=1`、`gradient_steps=1`：每走 1 步环境，就从经验池随机抽 64 条样本做 1 次梯度下降。
-- `target_update_interval=250`：每隔 250 步，把在线网络参数 $\theta$ 复制给目标网络 $\theta^-$（硬更新，因为 `tau=1.0`）。
-- `exploration_fraction=0.3`、`exploration_initial_eps=1.0`、`exploration_final_eps=0.05`：$\epsilon$-greedy 探索率在前 30% 的总步数内从 `1.0` 线性降到 `0.05`，之后保持 `0.05` 直到训练结束。
+- `policy="MlpPolicy"`：使用适合向量状态的多层感知机作为 $Q(s,a)$ 拟合网络。它会读取环境的 `observation_space` 和 `action_space`：本项目的 `Box(shape=(7,))` 自动确定输入维度为 7，`Discrete(7)` 自动确定输出维度为 7；默认网络使用全连接层和 ReLU 激活。
+- `policy_kwargs=dict(net_arch=[64, 64])`：传给 `MlpPolicy` 的网络配置，表示两个隐藏层、每层 64 个神经元。由于输入输出维度已经由环境空间自动推断，这里只需要指定隐藏层结构。
+- `buffer_size=50000`：经验回放池最多保存 50,000 条 `(s, a, r, s', done)` 转移样本；超出容量后按循环方式覆盖旧经验。
+- `learning_starts=500`：前 500 个环境步只收集经验，不进行网络更新。
+- `batch_size=64`：每次网络更新从经验池随机抽取 64 条样本。
+- `tau=1.0`：目标网络同步时的参数混合系数。配合 `target_update_interval=250` 时表示硬更新，即每 250 个环境步将在线网络参数完整复制给目标网络；若小于 1，则表示按比例进行软更新。
+- `gamma=0.99`：Bellman 更新中的折扣因子，用于折扣未来奖励。
+- `train_freq=1`：每与环境交互 1 个步长触发一次训练过程。
+- `gradient_steps=1`：每次触发训练时执行 1 次梯度更新。
+- `target_update_interval=250`：每隔 250 个环境步同步一次目标网络参数。
+- `exploration_fraction=0.3`、`exploration_initial_eps=1.0`、`exploration_final_eps=0.05`：在前 30% 的总训练步数内，将 $\epsilon$-greedy 探索率从 `1.0` 线性降低到 `0.05`，之后保持 `0.05`。
 - `model.learn(total_timesteps=25000, callback=callback)`：正式启动训练循环。
+
+在当前配置下，超过 `learning_starts=500` 步后，每执行一次 `env.step()` 就会触发一次训练：先把新经验加入回放池，再随机抽取 `batch_size=64` 条经验，计算这一批样本的平均损失并进行 1 次梯度更新（因为 `gradient_steps=1`）。这不是 64 条经验分别更新 64 次，而是一个 batch 更新一次网络；目标网络则按照 `target_update_interval=250` 的间隔单独同步。
+
 - `model.save(save_path)`：保存为二进制压缩包 **`dqn_bike_model.zip`**。用 Zip 工具或 `DQN.load()` **解码**后，里面包含 6 个文件：
   - `policy.pth`：PyTorch 模型权重字典（在线 Q 网络 + 目标网络的 `Linear` 层权重）；
   - `policy.optimizer.pth`：Adam 优化器动量状态；

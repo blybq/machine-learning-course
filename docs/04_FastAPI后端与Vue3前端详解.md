@@ -46,6 +46,8 @@ class PredictRequest(BaseModel):
 - 前端发来 JSON 时，FastAPI 自动检查字段是否齐全、类型是否正确（比如把字符串 `"8"` 转成 `int` 8），错误则自动返回 422 提示。
 - `req.model_dump()` 把 Pydantic 对象转成普通 Python 字典，直接传给 [forecasting.py](file:///home/blybq/code-project/machine-learning-course/backend/forecasting.py) 里的 `predict_demand()`，保证线上推理和离线训练使用完全相同的特征顺序。
 
+这里的 `PredictRequest` 是**请求数据模型**，不是随机森林、DQN 那种通过数据训练出来的机器学习模型。`BaseModel` 根据类型注解和 `Field` 声明字段、默认值与校验规则；FastAPI 收到请求后创建一个 `PredictRequest` 实例，随后再把它转换成字典交给真正的随机森林模型推理。
+
 ---
 
 ## 二、前后端通信桥梁：[vite.config.js](file:///home/blybq/code-project/machine-learning-course/frontend/vite.config.js) 与 [api.js](file:///home/blybq/code-project/machine-learning-course/frontend/src/api.js)

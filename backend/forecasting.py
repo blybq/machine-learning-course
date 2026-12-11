@@ -222,6 +222,7 @@ def predict_demand(features: dict) -> float:
     features 应包含 FEATURE_COLUMNS 中的全部键
     """
     rf = load_rf_model()
+    # 一个 features 字典对应 DataFrame 中的一行样本，外层列表用于构造单行 DataFrame
     row_df = pd.DataFrame([features])[FEATURE_COLUMNS]
     pred = rf.predict(row_df)[0]
     return max(0.0, float(pred))
