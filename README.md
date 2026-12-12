@@ -104,7 +104,12 @@ bikeflow/ (工作区根目录)
 │   └── models/                     # 训练保存的模型文件 (.joblib / .zip)
 ├── frontend/                       # 前端交互界面
 │   ├── src/
-│   │   ├── App.vue                 # 综合展示页面 (3个功能标签页)
+│   │   ├── components/             # 按 3 个业务标签页拆分的独立视图组件
+│   │   │   ├── ClusterPanel.vue    # 页面一：K-means 运营片区划分
+│   │   │   ├── ForecastPanel.vue   # 页面二：随机森林需求预测与在线推理
+│   │   │   └── DispatchPanel.vue   # 页面三：DQN 智能调度 24 小时回放
+│   │   ├── App.vue                 # 顶层外壳（Header、概览条、Tab 切换）
+│   │   ├── style.css               # 公共布局与卡片样式
 │   │   ├── api.js                  # 后端 API 接口封装
 │   │   └── main.js                 # Vue 3 入口
 │   ├── index.html                  # HTML 模板
