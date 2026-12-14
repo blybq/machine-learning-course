@@ -16,6 +16,7 @@ try:
     from config import (
         PROCESSED_DATA_DIR,
         MODELS_DIR,
+        IMAGES_DIR,
         DQN_TOTAL_TIMESTEPS,
         RL_RANDOM_SEED,
     )
@@ -24,6 +25,7 @@ except ImportError:
     from backend.config import (
         PROCESSED_DATA_DIR,
         MODELS_DIR,
+        IMAGES_DIR,
         DQN_TOTAL_TIMESTEPS,
         RL_RANDOM_SEED,
     )
@@ -37,17 +39,73 @@ class TrainProgressCallback(BaseCallback):
         super().__init__(verbose)
         self.check_freq = check_freq
         self.start_time = None
+        self.loss_curve = []
+        self._last_update_count = -1
+
+    def _capture_latest_loss(self) -> None:
+        """读取 Stable-Baselines3 已记录的 Huber TD loss。"""
+        if not hasattr(self, "model"):
+            return
+        values = self.model.logger.name_to_value
+        update_count = values.get("train/n_updates")
+        loss = values.get("train/loss")
+        if update_count is None or loss is None:
+            return
+        update_count = int(update_count)
+        if update_count == self._last_update_count:
+            return
+        self._last_update_count = update_count
+        self.loss_curve.append({
+            "update": update_count,
+            "timesteps": int(self.num_timesteps),
+            "loss": round(float(loss), 6),
+        })
 
     def _on_training_start(self) -> None:
         self.start_time = time.time()
         print(f"[训练启动] DQN 开始训练，目标总步数: {self.locals['total_timesteps']} 步...")
 
     def _on_step(self) -> bool:
+        # DQN 的一次梯度更新发生在环境步之后；在下一次 callback step 中读取上一轮 train/loss。
+        self._capture_latest_loss()
         if self.n_calls % self.check_freq == 0:
             elapsed = time.time() - self.start_time
             fps = int(self.n_calls / max(1e-3, elapsed))
             print(f"  > [进度] 已完成步数: {self.n_calls:>6d} | 耗时: {elapsed:5.1f}s | 速度: {fps} steps/s")
         return True
+
+    def _on_training_end(self) -> None:
+        # 补齐最后一次环境步之后尚未被下一次 callback step 读取的 loss。
+        self._capture_latest_loss()
+
+
+def save_dqn_loss_curve_plot(points: list[dict]) -> Path:
+    """将DQN原始Huber TD loss及其移动平均保存为可直接查看的PNG文件。"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = IMAGES_DIR / "dqn_loss_curve.png"
+    fig, ax = plt.subplots(figsize=(9, 5), dpi=180)
+    if points:
+        x = np.asarray([row["timesteps"] for row in points], dtype=float)
+        y = np.asarray([row["loss"] for row in points], dtype=float)
+        ax.plot(x, y, color="#8067C7", alpha=0.22, linewidth=0.6, label="Raw Huber TD loss")
+        window = max(1, min(250, len(y) // 20))
+        if window > 1:
+            moving = np.convolve(y, np.ones(window) / window, mode="valid")
+            ax.plot(x[window - 1:], moving, color="#3878D8", linewidth=1.6, label=f"Moving average ({window})")
+    ax.set_title("DQN Huber TD Loss")
+    ax.set_xlabel("Environment timesteps")
+    ax.set_ylabel("Loss")
+    ax.grid(True, alpha=0.25)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(output_path, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
 
 
 def train_dqn():
@@ -117,6 +175,20 @@ def train_dqn():
     model.learn(total_timesteps=DQN_TOTAL_TIMESTEPS, callback=callback)
     total_time = time.time() - start_t
     print(f"\n[训练完成] 共耗时 {total_time:.2f} 秒，累计仿真约 {DQN_TOTAL_TIMESTEPS // 24} 个完整运营日")
+
+    loss_curve_path = PROCESSED_DATA_DIR / "dqn_loss_curve.json"
+    with open(loss_curve_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "loss_name": "Huber TD loss (Smooth L1 loss)",
+            "learning_starts": 500,
+            "batch_size": 64,
+            "train_freq": 1,
+            "gradient_steps": 1,
+            "points": callback.loss_curve,
+        }, f, ensure_ascii=False, indent=2)
+    print(f"[保存成功] DQN loss 曲线数据已写入 {loss_curve_path.name} ({len(callback.loss_curve)} 个点)")
+    dqn_curve_path = save_dqn_loss_curve_plot(callback.loss_curve)
+    print(f"[保存成功] DQN loss 曲线图片已写入 {dqn_curve_path}")
 
     # 5. 持久化保存 DQN 模型
     save_path = MODELS_DIR / "dqn_bike_model"

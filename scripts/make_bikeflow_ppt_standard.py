@@ -111,6 +111,9 @@ class Slide:
         sh.line.width = Pt(width)
         return sh
 
+    def image(self, path, x, y, w, h):
+        return self.slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
+
     def circle(self, cx, cy, r, fill, line_color=None):
         return self.shape(cx - r, cy - r, 2 * r, 2 * r, fill, line_color, "ellipse")
 

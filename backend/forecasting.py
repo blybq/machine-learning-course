@@ -6,7 +6,6 @@
 4. 导出特征重要性与测试集预测对照曲线，保存模型供在线推理与仿真调用
 """
 import json
-from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
@@ -19,6 +18,7 @@ try:
         MODELS_DIR,
         RF_N_ESTIMATORS,
         RF_MAX_DEPTH,
+        RF_MAX_FEATURES,
         RF_RANDOM_STATE,
         TRAIN_END_DATE,
     )
@@ -28,6 +28,7 @@ except ImportError:
         MODELS_DIR,
         RF_N_ESTIMATORS,
         RF_MAX_DEPTH,
+        RF_MAX_FEATURES,
         RF_RANDOM_STATE,
         TRAIN_END_DATE,
     )
@@ -108,6 +109,7 @@ def train_forecasting_model():
     rf = RandomForestRegressor(
         n_estimators=RF_N_ESTIMATORS,
         max_depth=RF_MAX_DEPTH,
+        max_features=RF_MAX_FEATURES,
         random_state=RF_RANDOM_STATE,
         n_jobs=-1,
     )

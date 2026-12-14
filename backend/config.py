@@ -6,15 +6,18 @@ from pathlib import Path
 
 # 路径配置
 BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
 DATA_DIR = BACKEND_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 MODELS_DIR = BACKEND_DIR / "models"
+IMAGES_DIR = PROJECT_ROOT / "images"
 
 # 确保目录存在
 RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 PROCESSED_DATA_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
+IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 # 真实数据来源（Citi Bike Jersey City 2024年6月-8月，连续3个月夏季高频数据）
 DATA_URLS = [
@@ -33,6 +36,7 @@ KMEANS_RANDOM_STATE = 42
 # 随机森林需求预测配置
 RF_N_ESTIMATORS = 100
 RF_MAX_DEPTH = 12
+RF_MAX_FEATURES = "sqrt"  # 每个节点从 sqrt(p) 个候选特征中寻找最佳切分
 RF_RANDOM_STATE = 42
 TRAIN_END_DATE = "2024-07-31 23:59:59"  # 2024-06-01 至 2024-07-31 训练集；2024-08 测试集
 

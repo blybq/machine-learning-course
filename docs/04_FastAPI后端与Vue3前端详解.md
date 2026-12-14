@@ -143,11 +143,11 @@ proxy: {
       "total_stations": 30,
       "n_clusters": 3,
       "silhouette_score": 0.4314,
-      "forecast_mae": 4.965,
-      "forecast_r2": 0.7714,
-      "dqn_fulfillment_rate": 89.21,
+      "forecast_mae": 4.817,
+      "forecast_r2": 0.7855,
+      "dqn_fulfillment_rate": 90.83,
       "baseline_fulfillment_rate": 88.36,
-      "total_test_trips_fulfilled": 35739
+      "total_test_trips_fulfilled": 36358
     }
   }
   ```
@@ -202,7 +202,7 @@ proxy: {
    ]
    ```
    - **怎么映射成 ECharts 横向柱状图（`renderImportanceChart`）？**  
-     因为 ECharts 的 `yAxis` 类目轴是从下往上排的，代码里先做 `[...featureImportances.value].reverse()` 反转数组，再把 `importance * 100` 转成百分比数值，这样贡献最高的 `lag_168h (52.61%)` 就会稳稳排在柱状图最顶端。
+     因为 ECharts 的 `yAxis` 类目轴是从下往上排的，代码里先做 `[...featureImportances.value].reverse()` 反转数组，再把 `importance * 100` 转成百分比数值，这样贡献最高的 `lag_168h (28.25%)` 就会稳稳排在柱状图最顶端。
 3. **`predictForm`**（在线单步推理表单对象）：
    - 必须完整包含后端随机森林所需的全部 11 个特征键（`cluster_id`, `hour`, `dayofweek`, `is_weekend`, `month`, `lag_1h`, `lag_2h`, `lag_3h`, `lag_24h`, `lag_168h`, `rolling_mean_3h`）。界面上重点展示最直观的 5 个输入框，其余字段保留典型默认值一起提交给 `POST /api/forecast/predict`。
 
@@ -236,7 +236,7 @@ proxy: {
    - **怎么映射成 24 小时库存演化折线图（`renderTrajectoryChart`）？**  
      分别提取 `steps.map(s => s.inventories[0])`、`steps.map(s => s.inventories[1])`、`steps.map(s => s.inventories[2])` 构成蓝/绿/橙三条库存曲线。
 2. **`dispatchMetrics`**（底部 32 天测试集对比表格）：
-   - 包含 `baseline`（无调度基线）、`dqn`（DQN 调度）和 `improvement`（差值提升，如 `reduced_lost_orders: 367`、`fulfillment_rate_gain: 0.85`）。
+   - 包含 `baseline`（无调度基线）、`dqn`（DQN 调度）和 `improvement`（差值提升，如 `reduced_lost_orders: 986`、`fulfillment_rate_gain: 2.47`）。
 
 ---
 
