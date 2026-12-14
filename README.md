@@ -115,8 +115,9 @@ bikeflow/ (工作区根目录)
 │   ├── index.html                  # HTML 模板
 │   ├── vite.config.js              # Vite 配置与后端反向代理
 │   └── package.json                # 前端依赖配置
-├── images/                         # 训练诊断曲线 PNG
-│   └── dqn_loss_curve.png         # DQN Huber TD loss曲线
+├── images/                         # 答辩图表与 PPT 图片资源
+│   ├── dqn_loss_curve.png          # DQN 训练 loss 曲线，纳入仓库
+│   └── README.md                   # 生成图片的提交规则
 ├── docs/                           # 技术文档、答辩材料与 PPT
 │   ├── *.md                        # 模块详解、答辩备忘与讲稿
 │   └── BikeFlow_结课汇报.pptx       # 课程汇报 PPT
@@ -191,6 +192,7 @@ cd ..
 - `fastapi>=0.110.0` / `uvicorn>=0.28.0` (高性能 Web 服务)
 - `pandas>=2.0.0` / `pyarrow>=15.0.0` / `numpy>=1.24.0` (数据处理与 Parquet 读写)
 - `matplotlib>=3.7.0` (保存 DQN Loss 曲线 PNG)
+- `python-pptx>=0.6.23` (重新生成课程汇报 PPT)
 
 ---
 

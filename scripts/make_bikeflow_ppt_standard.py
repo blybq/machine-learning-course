@@ -6,6 +6,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+from PIL import Image as PILImage
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE, MSO_CONNECTOR
@@ -112,7 +113,15 @@ class Slide:
         return sh
 
     def image(self, path, x, y, w, h):
-        return self.slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
+        # Keep formula PNGs from being stretched when their intrinsic aspect
+        # ratio differs from the logical layout box. Charts also remain inside
+        # their requested box with the same visual proportions.
+        with PILImage.open(path) as image:
+            iw, ih = image.size
+        scale = min(w / iw, h / ih)
+        draw_w, draw_h = iw * scale, ih * scale
+        draw_x, draw_y = x + (w - draw_w) / 2, y + (h - draw_h) / 2
+        return self.slide.shapes.add_picture(str(path), Inches(draw_x), Inches(draw_y), width=Inches(draw_w), height=Inches(draw_h))
 
     def circle(self, cx, cy, r, fill, line_color=None):
         return self.shape(cx - r, cy - r, 2 * r, 2 * r, fill, line_color, "ellipse")
