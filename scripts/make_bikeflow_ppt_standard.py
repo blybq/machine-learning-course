@@ -16,7 +16,7 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY_PATH = ROOT / "scripts" / "make_bikeflow_ppt.py"
-OUT = ROOT / "docs" / "BikeFlow_结课汇报.pptx"
+OUT = ROOT / "docs" / "第11组-基于聚类、随机森林与深度强化学习的共享单车供需预测及动态调度系统.pptx"
 
 NAVY = "0B1F33"
 INK = "1F2937"

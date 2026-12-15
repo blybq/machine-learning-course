@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "BikeFlow_结课汇报.pptx"
+OUT = ROOT / "docs" / "第11组-基于聚类、随机森林与深度强化学习的共享单车供需预测及动态调度系统.pptx"
 NOTES = ROOT / "docs" / "BikeFlow_答辩讲稿.md"
 
 P_W, P_H = 13.333, 7.5
@@ -807,7 +807,7 @@ def make_notes():
         ("31", "组内贡献", "说明两位成员的模块分工：刘俊卓负责方案与架构、DQN、前后端系统；刘凯旋负责数据预处理、K-means 与随机森林。"),
         ("32", "Q&A", "准备回答：K-means++ 与 n_init、随机森林切分准则与 MDI 特征重要性、回归指标公式、DQN loss 与经验回放、车辆守恒和前端轨迹回放。"),
     ]
-    text = "# BikeFlow 结课汇报讲稿\n\n> PPT：`BikeFlow_结课汇报.pptx`。每页建议控制在 30–60 秒，算法页优先讲输入/输出和代码落点。\n\n"
+    text = "# BikeFlow 结课汇报讲稿\n\n> PPT：`第11组-基于聚类、随机森林与深度强化学习的共享单车供需预测及动态调度系统.pptx`。每页建议控制在 30–60 秒，算法页优先讲输入/输出和代码落点。\n\n"
     for num, title, body in notes:
         text += f"## {num}｜{title}\n\n{body}\n\n"
     NOTES.write_text(text, encoding="utf-8")
